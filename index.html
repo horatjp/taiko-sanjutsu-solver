@@ -1,0 +1,374 @@
+<!-- index.html: Minimal arithmetic blank solver; single-file static page for quick input. -->
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>太閤立志伝 算術師事 解答ツール</title>
+  <style>
+    :root {
+      --bg-1: #d7e4ea;
+      --bg-2: #c9d6d1;
+      --panel: #f2efe3;
+      --panel-2: #e7dcc1;
+      --ink: #2f2a24;
+      --accent: #c97a2c;
+      --accent-2: #7a4a1c;
+      --muted: #6e6a63;
+      --tile: #e7cda2;
+      --tile-edge: #b6824c;
+      --tile-active: #f6dfb9;
+      --shadow: 0 8px 24px rgba(0,0,0,0.12);
+      --slot-size: 48px;
+      --grid-gap: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      color: var(--ink);
+      font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS Mincho", serif;
+      background:
+        radial-gradient(1200px 600px at 20% 10%, #f0f5f7 0%, transparent 60%),
+        radial-gradient(900px 500px at 80% 20%, #d9e2d8 0%, transparent 55%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    main {
+      width: 360px;
+      max-width: 100%;
+      background: var(--panel);
+      border: 3px solid #b9a27f;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    header {
+      border-bottom: 2px solid #cbb998;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(14px, 4.4vw, 18px);
+      margin: 0;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .stage {
+      background: linear-gradient(180deg, var(--panel-2), #efe5ce);
+      border: 2px solid #b58b59;
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4);
+    }
+
+    .equation {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .slot {
+      width: var(--slot-size);
+      height: var(--slot-size);
+      font-size: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--tile-edge);
+      background: #f6f0e1;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .op {
+      font-size: 20px;
+      color: var(--accent-2);
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .eq, .target {
+      font-size: 20px;
+      color: var(--accent-2);
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .target {
+      font-weight: bold;
+      background: #fdf7e9;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 2px solid #c7a26b;
+      min-width: 50px;
+      white-space: nowrap;
+    }
+
+    .op-pad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--grid-gap);
+      margin-bottom: 10px;
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--grid-gap);
+    }
+
+    .btn {
+      height: 50px;
+      font-size: 18px;
+      border-radius: 6px;
+      border: 2px solid var(--tile-edge);
+      background: var(--tile);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .btn:active { background: var(--tile-active); }
+
+    @media (max-width: 560px) {
+      :root { --slot-size: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>太閤立志伝 算術師事 解答ツール</h1>
+    </header>
+
+    <section class="stage" aria-live="polite">
+      <div class="equation" id="equation"></div>
+      <div class="op-pad" id="op-pad"></div>
+      <div class="pad" id="num-pad"></div>
+    </section>
+  </main>
+
+  <script>
+    const CONFIG = {
+      minDigit: 1,
+      maxDigit: 9,
+      maxTargetLength: 4,
+      ops: ["+", "-", "*", "/"],
+      solutionLimit: 5000,
+    };
+
+    const OP_LABEL = {
+      "+": "+",
+      "-": "-",
+      "*": "×",
+      "/": "÷",
+    };
+
+    const state = {
+      ops: [],
+      targetStr: "",
+      solutions: [],
+      truncated: false,
+    };
+
+    const elEquation = document.getElementById("equation");
+    const elOpPad = document.getElementById("op-pad");
+    const elNumPad = document.getElementById("num-pad");
+
+    function applyOp(a, op, b) {
+      if (op === "/") {
+        if (b === 0) return null;
+        if (a % b !== 0) return null;
+        return a / b;
+      }
+      if (op === "*") return a * b;
+      if (op === "+") return a + b;
+      return a - b;
+    }
+
+    function evaluate(nums) {
+      let value = nums[0];
+      for (let i = 1; i < nums.length; i += 1) {
+        value = applyOp(value, state.ops[i - 1], nums[i]);
+        if (value === null) return null;
+      }
+      return value;
+    }
+
+    function blanksCount() {
+      return state.ops.length + 1;
+    }
+
+    function parseTarget() {
+      if (!state.targetStr) return null;
+      const value = Number.parseInt(state.targetStr, 10);
+      return Number.isNaN(value) ? null : value;
+    }
+
+    function solveAll() {
+      const target = parseTarget();
+      if (state.ops.length < 1) {
+        state.solutions = [];
+        state.truncated = false;
+        renderEquation();
+        return;
+      }
+      if (target === null) {
+        state.solutions = [];
+        state.truncated = false;
+        renderEquation();
+        return;
+      }
+
+      const digits = Array.from({ length: CONFIG.maxDigit }, (_, i) => i + CONFIG.minDigit);
+      const used = new Set();
+      const solutions = [];
+      const blanks = blanksCount();
+
+      function backtrack(current) {
+        if (solutions.length >= CONFIG.solutionLimit) {
+          state.truncated = true;
+          return true;
+        }
+        if (current.length === blanks) {
+          const value = evaluate(current);
+          if (value !== null && value === target) solutions.push(current.slice());
+          return false;
+        }
+        for (const d of digits) {
+          if (used.has(d)) continue;
+          used.add(d);
+          current.push(d);
+          const stop = backtrack(current);
+          current.pop();
+          used.delete(d);
+          if (stop) return true;
+        }
+        return false;
+      }
+
+      state.truncated = false;
+      backtrack([]);
+      state.solutions = solutions;
+      renderEquation();
+    }
+
+    function addOp(op) {
+      if (state.targetStr) {
+        return;
+      }
+      if (state.ops.length >= CONFIG.maxDigit - 1) {
+        return;
+      }
+      state.ops.push(op);
+      solveAll();
+      renderEquation();
+    }
+
+    function appendTargetDigit(digit) {
+      if (state.ops.length < 1) {
+        return;
+      }
+      const current = state.targetStr || "";
+      if (current.length >= CONFIG.maxTargetLength) return;
+      state.targetStr = current + String(digit);
+      solveAll();
+      renderEquation();
+    }
+
+    function backspace() {
+      if (state.targetStr.length > 0) {
+        state.targetStr = state.targetStr.slice(0, -1);
+      } else if (state.ops.length > 0) {
+        state.ops.pop();
+      }
+      solveAll();
+      renderEquation();
+    }
+
+    function renderEquation() {
+      elEquation.innerHTML = "";
+      const blanks = blanksCount();
+      const solution = state.solutions.length ? state.solutions[0] : null;
+      for (let i = 0; i < blanks; i += 1) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        slot.textContent = solution ? String(solution[i]) : "";
+        elEquation.appendChild(slot);
+        if (i < state.ops.length) {
+          const op = document.createElement("span");
+          op.className = "op";
+          op.textContent = state.ops[i] ? OP_LABEL[state.ops[i]] : "?";
+          elEquation.appendChild(op);
+        }
+      }
+      const eq = document.createElement("span");
+      eq.className = "eq";
+      eq.textContent = "=";
+      elEquation.appendChild(eq);
+      const target = document.createElement("span");
+      target.className = "target";
+      target.textContent = state.targetStr || "?";
+      elEquation.appendChild(target);
+    }
+
+    function renderOpPad() {
+      elOpPad.innerHTML = "";
+      const items = ["+", "-", "*", "/"];
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.type = "button";
+        btn.textContent = item === "*" ? "×" : item === "/" ? "÷" : item;
+        btn.addEventListener("click", () => addOp(item));
+        elOpPad.appendChild(btn);
+      });
+    }
+
+    function renderNumPad() {
+      elNumPad.innerHTML = "";
+      const items = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "C"];
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.type = "button";
+        btn.textContent = item;
+        if (item === "←") {
+          btn.addEventListener("click", backspace);
+        } else if (item === "C") {
+          btn.addEventListener("click", clearAll);
+        } else {
+          btn.addEventListener("click", () => appendTargetDigit(item));
+        }
+        elNumPad.appendChild(btn);
+      });
+    }
+
+    renderEquation();
+    renderOpPad();
+    renderNumPad();
+
+    function clearAll() {
+      state.ops = [];
+      state.targetStr = "";
+      state.solutions = [];
+      state.truncated = false;
+      renderEquation();
+    }
+  </script>
+</body>
+</html>
