@@ -5,6 +5,87 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>太閤立志伝 算術師事 解答ツール</title>
+  <meta name="description" content="太閤立志伝5DXの算術師事ミニゲームの解答を自動計算するツール。演算子と目標値を入力すると、1〜9の数字を使った正解の組み合わせを即座に表示します。" />
+  <meta name="keywords" content="太閤立志伝, 太閤立志伝5, 太閤立志伝5DX, 算術, 算術師事, ミニゲーム, 攻略, 解答ツール, 計算" />
+  <meta property="og:title" content="太閤立志伝 算術師事 解答ツール" />
+  <meta property="og:description" content="算術師事ミニゲームの解答を自動計算。演算子と目標値を入力するだけで正解がわかります。" />
+  <meta property="og:type" content="website" />
+
+  <!-- 構造化データ: アプリケーション情報 -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "太閤立志伝 算術師事 解答ツール",
+    "description": "太閤立志伝5DXの算術師事ミニゲームの解答を自動計算するツール。演算子（＋−×÷）と目標値を入力すると、1〜9の数字（重複なし）を使った正解の組み合わせを即座に表示します。",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "JPY"
+    },
+    "about": {
+      "@type": "VideoGame",
+      "name": "太閤立志伝V DX",
+      "gamePlatform": ["Nintendo Switch", "PC", "PlayStation 4"],
+      "genre": "歴史シミュレーション",
+      "publisher": {
+        "@type": "Organization",
+        "name": "コーエーテクモゲームス"
+      }
+    }
+  }
+  </script>
+
+  <!-- 構造化データ: 攻略ガイド -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "太閤立志伝5 算術師事の解き方",
+    "description": "商家で実施される算術ミニゲームの攻略法。正解数と回答時間で技能上昇値が決まります。",
+    "step": [
+      {
+        "@type": "HowToStep",
+        "position": 1,
+        "name": "演算子を入力",
+        "text": "画面に表示された演算子（＋−×÷）を順番に入力します"
+      },
+      {
+        "@type": "HowToStep",
+        "position": 2,
+        "name": "目標値を入力",
+        "text": "計算結果として求められる目標値を入力します"
+      },
+      {
+        "@type": "HowToStep",
+        "position": 3,
+        "name": "解答を確認",
+        "text": "1〜9の数字を使った正解の組み合わせが自動的に表示されます"
+      }
+    ],
+    "tip": [
+      {
+        "@type": "HowToTip",
+        "text": "足し算・引き算では「9-8」で1を作る技が有効"
+      },
+      {
+        "@type": "HowToTip",
+        "text": "掛け算・割り算では「÷1」「×1」で数字を確定させる"
+      },
+      {
+        "@type": "HowToTip",
+        "text": "政務と知謀を上げると制限時間が延長される"
+      },
+      {
+        "@type": "HowToTip",
+        "text": "技能レベル3以降はスキップ設定で自動成功にできる"
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --bg-1: #d7e4ea;
@@ -35,7 +116,7 @@
         radial-gradient(900px 500px at 80% 20%, #d9e2d8 0%, transparent 55%),
         linear-gradient(160deg, var(--bg-1), var(--bg-2));
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       padding: 20px;
     }
